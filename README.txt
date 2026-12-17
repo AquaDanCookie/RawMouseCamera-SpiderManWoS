@@ -1,5 +1,5 @@
 Raw Mouse Camera for Spider-Man: Web of Shadows (PC)
-Version 1.0
+Version 1.1
 
 
 What it does
@@ -20,6 +20,17 @@ This patch sends the mouse straight to the camera:
     Spider-Man
   - gamepad camera control works as before, and also stays where you
     leave it
+
+
+Changes in 1.1
+
+  - Up and down no longer glide. In 1.0 the game still eased the camera
+    toward the new up/down angle through a spring, so vertical movement
+    kept sliding for about 0.3 seconds after the mouse stopped. 1.1 makes
+    that spring jump straight to the new angle whenever the mouse moves.
+    Gamepad and the game's own camera moves still use the spring.
+  - Upgrading: run the 1.1 patcher on an exe that has 1.0 installed and it
+    upgrades it in place. The backup is still your original exe.
 
 
 Requirements
@@ -53,7 +64,7 @@ the Python version:
 Uninstall
 
 Run the patcher again on the patched exe and it puts the original bytes
-back. Copying the .rawmouse-backup file over the exe also works.
+back. To remove 1.0, use the 1.0 patcher, or upgrade to 1.1 first. Copying the .rawmouse-backup file over the exe also works.
 
 
 Sensitivity
@@ -65,11 +76,12 @@ about 0.086 degrees. Invert X and invert Y still work.
 
 Technical details
 
-The patch changes 15 places in the exe:
+The patch changes 17 places in the exe:
   - mouse input conversion, from 0x9CB338
   - camera controller, at 0x9C5426 and 0x9C548F
   - the two camera recenter timers, at 0x913292 and 0x913369
-  - 688 bytes of new code in the unused padding at the end of .text
+  - the two pitch spring calls, at 0x906C48 and 0x91A7B6
+  - 768 bytes of new code in the unused padding at the end of .text
     (0xB78A70), with .text marked writable for the accumulators
 
 source/camera_patch.s is the injected code and

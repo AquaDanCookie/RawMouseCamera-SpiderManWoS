@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Check that the patch bytes inside the patchers come from camera_patch.s.
+"""Check that the 1.1 patch bytes inside the patchers come from camera_patch.s.
 
 usage: python3 tools/check_patch.py      (run from the repository root)
 
 Needs i686-w64-mingw32 binutils (as, ld, objcopy, nm). It checks that:
   - the code cave in source/RawMouseCameraPatcher.c is exactly the assembled
     source/camera_patch.s, followed by the four float constants it reads
-  - every call written into the game code lands on a symbol in camera_patch.s
+  - every call that 1.1 writes or redirects in the game code lands on a
+    symbol in camera_patch.s
   - raw_mouse_camera_patcher.py carries the same patch table as the C patcher
 """
 import ast
@@ -27,8 +28,8 @@ def c_table(path):
     src = open(path).read()
     arrays = {m.group(1): bytes(int(x) for x in m.group(2).split(","))
               for m in re.finditer(r"static const unsigned char (\w+)\[\] = \{([\d,]+)\};", src)}
-    rows = re.findall(r"\{0x([0-9A-F]+), (\d+), (\w+), (\w+)\}", src)
-    return [(int(off, 16), arrays[o], arrays[n]) for off, ln, o, n in rows]
+    rows = re.findall(r"\{0x([0-9A-F]+), (\d+), (\w+), (\w+), (\w+)\}", src)
+    return [(int(off, 16), arrays[o], arrays[a], arrays[b]) for off, ln, o, a, b in rows]
 
 
 def py_table(path):
@@ -36,7 +37,8 @@ def py_table(path):
     body = src[src.index("BLOCKS = [") + len("BLOCKS = "):]
     body = body[:body.index("\n]") + 2]
     body = body.replace("bytes.fromhex(", "(")
-    return [(off, bytes.fromhex(a), bytes.fromhex(b)) for off, a, b in ast.literal_eval(body)]
+    return [(off, bytes.fromhex(o), bytes.fromhex(a), bytes.fromhex(b))
+            for off, o, a, b in ast.literal_eval(body)]
 
 
 def assemble(src, tmp):
@@ -61,7 +63,7 @@ def main():
         code, syms = assemble("source/camera_patch.s", tmp)
 
     cave = next(b for b in table if b[0] == CAVE_OFF)
-    new = cave[2]
+    new = cave[3]
     consts = struct.pack("<4f", 0.3, 0.3, 1.0, -1.0)
     d = DATA_OFF - CAVE_OFF
     expect = code + b"\0" * (d - len(code)) + consts + b"\0" * (len(new) - d - len(consts))
@@ -71,9 +73,10 @@ def main():
         ok = False
         print("FAIL code cave does not match camera_patch.s")
 
-    for off, orig, new in table:
+    for off, orig, _, new in table:
         if off == CAVE_OFF:
             continue
+        # new calls written into the game code
         for i in range(len(new) - 4):
             if new[i] == 0xE8 and orig[i] != 0xE8:
                 va = off + i + IMAGE_DELTA
@@ -81,6 +84,16 @@ def main():
                 name = syms.get(target)
                 ok &= name is not None
                 print(f"{'OK  ' if name else 'FAIL'} call at {va:#x} -> {target:#x} {name or '(not a camera_patch.s symbol)'}")
+        # existing calls whose 4-byte target was changed (the E8 opcode sits just before the block)
+        if len(new) == 4:
+            va = off - 1 + IMAGE_DELTA
+            was = (va + 5 + struct.unpack("<i", orig)[0]) & 0xFFFFFFFF
+            if 0x401000 <= was < 0xB78A70:
+                target = (va + 5 + struct.unpack("<i", new)[0]) & 0xFFFFFFFF
+                name = syms.get(target)
+                ok &= name is not None
+                print(f"{'OK  ' if name else 'FAIL'} call at {va:#x} redirected {was:#x} -> {target:#x} "
+                      f"{name or '(not a camera_patch.s symbol)'}")
 
     if py_table("raw_mouse_camera_patcher.py") == table:
         print(f"OK   Python and C patchers carry the same {len(table)} patch blocks")
