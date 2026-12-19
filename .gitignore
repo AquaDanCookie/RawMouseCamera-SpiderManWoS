@@ -1,0 +1,10 @@
+.opencode/
+.env
+__pycache__/
+*.py[cod]
+*.o
+*.log
+*.zip
+/RawMouseCameraPatcher.exe
+*.rawmouse-backup
+Spider-Man Web of Shadows.exe

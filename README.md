@@ -1,15 +1,28 @@
-![Raw Mouse Camera](images/header.jpg)
+<p align="center">
+  <img src="assets/raw-mouse-camera-256.png?v=1" width="112" alt="Raw Mouse Camera icon">
+</p>
 
-# Raw Mouse Camera
+<h1 align="center">Raw Mouse Camera</h1>
 
-A mod for Spider-Man: Web of Shadows (PC). This repository mirrors the
-[Nexus Mods page](https://www.nexusmods.com/spidermanwebofshadows/mods/432)
-and holds the source code and build steps for the release.
+<p align="center">
+  A mouse camera patch for Spider-Man: Web of Shadows on PC. It replaces the
+  game's joystick-style mouse handling with raw mouse input, so each mouse count
+  turns the camera by a fixed angle with no turn-rate emulation, deadzones or
+  smoothing.
+</p>
 
-Download: [Nexus Mods](https://www.nexusmods.com/spidermanwebofshadows/mods/432?tab=files),
-or `RawMouseCamera-SpiderManWoS-1.1.zip` on the
-[Releases page](../../releases/tag/v1.1) (the same file). Version 1.0 is still
-on the [1.0 release](../../releases/tag/v1.0).
+<p align="center">
+  <img alt="C" src="https://emblem.xdan.cc/badge.svg?label=c&amp;message=MinGW-w64&amp;look=connected&amp;labelColor=%233D3D3D&amp;color=%23B22113&amp;icon=c">
+  <img alt="Python 3.6+" src="https://emblem.xdan.cc/badge.svg?label=python&amp;message=3.6%2B&amp;look=connected&amp;labelColor=%233D3D3D&amp;color=%23B22113&amp;icon=python">
+  <img alt="Platform: Windows / Linux" src="https://emblem.xdan.cc/badge.svg?label=platform&amp;message=Windows%20%2F%20Linux&amp;look=connected&amp;labelColor=%233D3D3D&amp;color=%23B22113&amp;icon=material-symbols:desktop-windows">
+  <img alt="License: all rights reserved" src="https://emblem.xdan.cc/badge.svg?label=license&amp;message=all%20rights%20reserved&amp;look=connected&amp;labelColor=%233D3D3D&amp;color=%23B22113&amp;icon=material-symbols:license">
+</p>
+
+<p align="center">
+  <img src="images/1.jpg?v=1" alt="Spider-Man swinging down an avenue between lit skyscrapers">
+</p>
+
+---
 
 ## About this mod
 
@@ -40,6 +53,17 @@ Sensitivity: use the game's mouse sensitivity setting. Invert X/Y still work.
 
 Source for the patcher and the injected code is included in the download.
 
+## Download
+
+This repository mirrors the
+[Nexus Mods page](https://www.nexusmods.com/spidermanwebofshadows/mods/432)
+and holds the source code and build steps for the release.
+
+Download from [Nexus Mods](https://www.nexusmods.com/spidermanwebofshadows/mods/432?tab=files),
+or get `RawMouseCamera-SpiderManWoS-1.1.zip` from the
+[Releases page](../../releases/tag/v1.1) (the same file). Version 1.0 is still
+on the [1.0 release](../../releases/tag/v1.0).
+
 ## Changes in 1.1
 
 - Up and down no longer glide. In 1.0 the game still eased the camera toward
@@ -51,11 +75,12 @@ Source for the patcher and the injected code is included in the download.
 - The patcher upgrades an exe that has 1.0 installed. The backup is still the
   original exe.
 
-## Images
+## Screenshots
 
-![Swinging down the avenue](images/1.jpg)
-![Looking up at the towers](images/2.jpg)
-![Street level](images/3.jpg)
+![Spider-Man on the street with the camera tilted up at the towers](images/2.jpg?v=1)
+![Street level, looking down the avenue toward the skyline](images/3.jpg?v=1)
+
+The Nexus Mods page banner is in [`images/header.jpg`](images/header.jpg).
 
 ## AI disclosure
 
@@ -67,7 +92,8 @@ gave feedback until it felt right.
 
 ## Files
 
-The repository has the same layout as the release zip, plus two check scripts.
+The repository has the same layout as the release zip, plus the check scripts,
+the Nexus Mods page images and a CI workflow.
 The compiled `RawMouseCameraPatcher.exe` is only in the release zip.
 
 | File | What it is |
@@ -78,6 +104,8 @@ The compiled `RawMouseCameraPatcher.exe` is only in the release zip.
 | `source/camera_patch.s` | Source of the 768 bytes of code the patch adds to the game exe |
 | `tools/verify_build.py` | Compares your build with the released exe |
 | `tools/check_patch.py` | Checks that the patch table matches `source/camera_patch.s` |
+| `images/` | The screenshots and banner from the Nexus Mods page |
+| `assets/` | The README icon, cropped from `images/1.jpg` |
 
 ## Building the patcher
 
@@ -115,8 +143,11 @@ python3 tools/check_patch.py
 It assembles `source/camera_patch.s` and confirms that the code cave in the
 patch table is exactly that code plus its four float constants. It also confirms
 that each call written or redirected in the game code lands on a label in
-`camera_patch.s`,
-and that the Python and C patchers carry the same table.
+`camera_patch.s`, and that the Python and C patchers carry the same table.
+
+The [CI workflow](.github/workflows/ci.yml) runs this check, compiles the
+Python files and builds the patcher on every push. It uses Ubuntu's MinGW
+packages, so its build will not match the released exe byte for byte.
 
 ## What the patch changes
 
@@ -133,3 +164,10 @@ All addresses are virtual addresses in the 1.1.77076 exe (image base 0x400000).
 | 0x913292, 0x913369 | Stop the camera recenter countdowns |
 | 0xB78A70 | New code from `source/camera_patch.s` in the zero padding at the end of `.text`, with constants at 0xB78F10 and runtime variables at 0xB78F00 to 0xB78F28 |
 | PE header | `.text` virtual size grows to 0x778000 and the section becomes writable for the accumulators |
+
+## License
+
+All rights reserved. You may read and build the source and use the patcher on
+your own copy of the game. Uploading the mod elsewhere, publishing modified
+versions or reusing its code needs permission from the author. See
+[`LICENSE`](LICENSE) for the full terms.

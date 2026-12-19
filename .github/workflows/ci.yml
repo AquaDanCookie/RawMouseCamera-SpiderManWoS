@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  patch:
+    name: Patch and patcher
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install MinGW-w64
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-mingw-w64-i686 binutils-mingw-w64-i686
+
+      - name: Compile Python sources
+        run: python -m py_compile raw_mouse_camera_patcher.py tools/check_patch.py tools/verify_build.py
+
+      - name: Check patch bytes against camera_patch.s
+        run: python tools/check_patch.py
+
+      - name: Build the Windows patcher
+        run: i686-w64-mingw32-gcc -O2 -s -static -Wall -o RawMouseCameraPatcher.exe source/RawMouseCameraPatcher.c
